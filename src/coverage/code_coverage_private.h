@@ -79,6 +79,10 @@ xdebug_path_info *xdebug_path_info_ctor(void);
 void xdebug_path_info_dtor(xdebug_path_info *path_info);
 void xdebug_path_info_flush(xdebug_path_info *path_info);
 
+void xdebug_branches_make_sure_level_exists(unsigned int level);
+void xdebug_branches_reset_level(unsigned int level);
+void xdebug_branches_reset(void);
+
 void xdebug_path_info_add_path_for_level(xdebug_path_info *path_info, xdebug_path *path, unsigned int level);
 xdebug_path *xdebug_path_info_get_path_for_level(xdebug_path_info *path_info, unsigned int level);
 

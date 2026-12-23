@@ -167,6 +167,37 @@ static void xdebug_path_info_add_path(xdebug_path_info *path_info, xdebug_path *
 	path_info->paths_count++;
 }
 
+void xdebug_branches_make_sure_level_exists(unsigned int level)
+{
+	unsigned int i, orig_size = XG_COV(branches).size;
+
+	if (level < orig_size) {
+		return;
+	}
+
+	XG_COV(branches).size = level + 32;
+	XG_COV(branches).last_branch_nr = realloc(XG_COV(branches).last_branch_nr, sizeof(int) * XG_COV(branches).size);
+	for (i = orig_size; i < XG_COV(branches).size; i++) {
+		XG_COV(branches).last_branch_nr[i] = -1;
+	}
+}
+
+void xdebug_branches_reset_level(unsigned int level)
+{
+	if (level < XG_COV(branches).size) {
+		XG_COV(branches).last_branch_nr[level] = -1;
+	}
+}
+
+void xdebug_branches_reset(void)
+{
+	unsigned int i;
+
+	for (i = 0; i < XG_COV(branches).size; i++) {
+		XG_COV(branches).last_branch_nr[i] = -1;
+	}
+}
+
 static void xdebug_path_info_make_sure_level_exists(xdebug_path_info *path_info, unsigned int level)
 {
 	unsigned int i = 0, orig_size;
@@ -410,6 +441,10 @@ void xdebug_branch_info_mark_reached(zend_string *filename, char *function_name,
 		char *key;
 		void *dummy;
 		function_stack_entry *tail_fse = XDEBUG_VECTOR_TAIL(XG_BASE(stack));
+		xdebug_path *path;
+
+		xdebug_branches_make_sure_level_exists(XDEBUG_VECTOR_COUNT(XG_BASE(stack)));
+		path = xdebug_path_info_get_path_for_level(XG_COV(paths_stack), XDEBUG_VECTOR_COUNT(XG_BASE(stack)));
 
 		/* Mark out for previous branch, if one is set */
 		if (XG_COV(branches).last_branch_nr[XDEBUG_VECTOR_COUNT(XG_BASE(stack))] != -1) {
@@ -426,7 +461,7 @@ void xdebug_branch_info_mark_reached(zend_string *filename, char *function_name,
 		key = xdebug_sprintf("%d:%d:%d", opcode_nr, XG_COV(branches).last_branch_nr[XDEBUG_VECTOR_COUNT(XG_BASE(stack))], tail_fse->function_nr);
 
 		if (!xdebug_hash_find(XG_COV(visited_branches), key, strlen(key), (void*) &dummy)) {
-			xdebug_path_add(XG_COV(paths_stack)->paths[XDEBUG_VECTOR_COUNT(XG_BASE(stack))], opcode_nr);
+			xdebug_path_add(path, opcode_nr);
 			xdebug_hash_add(XG_COV(visited_branches), key, strlen(key), NULL);
 		}
 		xdfree(key);
